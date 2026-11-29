@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Photo Strip Maker</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,600&family=Nunito:wght@400;700;800&display=swap">
+<style>
+:root{--bg:#eef0fa;--ink:#16224a;--soft:#5b6694;--card:#fff;--line:#d9dcf0;--navy:#1b2f63;--gold:#d9a441;--flame:#f08a2c;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1431;--ink:#eef0ff;--soft:#9aa5d6;--card:#172048;--line:#2a3566;--navy:#f1c46b}}
+:root[data-theme="dark"]{--bg:#0e1431;--ink:#eef0ff;--soft:#9aa5d6;--card:#172048;--line:#2a3566;--navy:#f1c46b}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Nunito,system-ui,sans-serif;background-image:radial-gradient(var(--line) 1.4px,transparent 1.6px);background-size:26px 26px;overflow-x:hidden}
+.wrap{max-width:1100px;margin:0 auto;padding:28px 18px 60px}
+h1{font:300 clamp(36px,7vw,58px)/1 Fraunces,Georgia,serif;margin:0;text-align:center;letter-spacing:.02em}
+.sub{text-align:center;color:var(--soft);font-weight:800;margin:10px 0 24px}
+.card{background:var(--card);border:2px solid var(--line);border-radius:26px;padding:18px;box-shadow:0 12px 30px rgba(27,47,99,.12);margin-bottom:20px}
+h2{font:600 21px Fraunces,Georgia,serif;margin:0 0 12px}
+h3{font:800 13px Nunito,sans-serif;margin:16px 0 8px;color:var(--soft);text-transform:uppercase;letter-spacing:.06em}
+.btn{border:0;border-radius:999px;padding:12px 22px;font:800 15px Nunito,sans-serif;cursor:pointer;background:var(--flame);color:#fff;box-shadow:0 4px 0 #b9641a}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #b9641a}
+.btn.alt{background:var(--card);color:var(--ink);border:2px solid var(--line);box-shadow:0 4px 0 var(--line)}
+.btn.gold{background:var(--gold);color:#241a05;box-shadow:0 4px 0 #a87a22}
+.btn:disabled{opacity:.5;cursor:default}
+.btn.sm{padding:8px 14px;font-size:13px}
+input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
+.drop{border:3px dashed var(--line);border-radius:20px;padding:26px;text-align:center;color:var(--soft);font-weight:700;display:block;cursor:pointer}
+.drop.over{border-color:var(--flame);color:var(--flame)}
+.drop b{display:block;color:var(--ink);font:600 20px Fraunces,serif;margin-bottom:4px}
+button:focus-visible,label:focus-within,input:focus-visible{outline:3px solid var(--flame);outline-offset:3px}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px}
+input[type=text]{width:100%;padding:10px 12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font:700 15px Nunito,sans-serif}
+.tog{display:flex;gap:10px;align-items:center;font-weight:800;margin-bottom:8px;cursor:pointer}
+.tog input{width:20px;height:20px;accent-color:var(--flame)}
+.chips,.sws{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chip{border:2px solid var(--line);background:var(--bg);color:var(--ink);font:800 13px Nunito,sans-serif;padding:7px 13px;border-radius:999px;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:var(--card)}
+.sw{width:28px;height:28px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1.5px var(--soft);cursor:pointer;padding:0}
+.sw[aria-pressed=true]{box-shadow:0 0 0 3px var(--ink)}
+.sw.pick{position:relative;overflow:hidden;background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red)}
+.sw.pick input{position:absolute;inset:-6px;opacity:0;cursor:pointer;width:44px;height:44px}
+.pool{display:flex;flex-wrap:wrap;gap:14px;margin-top:16px}
+.grp{border:2px dashed var(--line);border-radius:16px;padding:8px;display:grid;grid-template-columns:repeat(4,64px);gap:6px;position:relative;padding-top:24px}
+.grp>span{position:absolute;top:3px;left:10px;font-weight:800;font-size:11px;color:var(--soft)}
+.th{width:64px;height:48px;border-radius:8px;position:relative;background:var(--bg);overflow:hidden;cursor:grab}
+.th canvas{width:100%;height:100%;display:block}
+.th button{position:absolute;top:1px;right:1px;border:0;background:rgba(0,0,0,.65);color:#fff;border-radius:50%;width:18px;height:18px;font-size:12px;line-height:1;cursor:pointer;padding:0}
+.th.e{border:2px dashed var(--line);cursor:default}
+.th.drag{opacity:.35}
+.hint{color:var(--soft);font-size:13px;font-weight:700;margin:10px 0 0}
+.strips{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:22px;justify-items:center}
+.strip{width:100%;max-width:300px;text-align:center}.ed{text-align:left;margin:12px 0;display:grid;gap:8px;background:var(--bg);padding:10px;border-radius:14px}.ed .sws{justify-content:center}.ed label{font:800 12px Nunito,sans-serif;color:var(--soft);display:grid;gap:3px}.ed label.tog{display:flex;color:var(--ink);margin:0}.ed input[type=text],.ed select{padding:7px 10px;font-size:13px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink);font-family:Nunito,sans-serif;font-weight:700;width:100%}.ed input:disabled{opacity:.45}
+.strip canvas{width:100%;height:auto;display:block;border-radius:6px;box-shadow:0 14px 30px rgba(0,0,0,.28)}
+
+.strip .sw{width:22px;height:22px}
+.strip b{display:block;margin-bottom:10px;font:600 16px Fraunces,serif}
+.empty{text-align:center;color:var(--soft);font-weight:700;padding:30px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Photo Strip Maker</h1>
+<p class="sub">Upload your photos, we group them into fours, you pick the look.</p>
+
+<section class="card">
+<label class="drop" id="drop"><b>Upload photos</b>Tap to choose, or drop as many as you like<input type="file" id="up" accept="image/*" multiple></label>
+<div class="pool" id="pool"></div>
+<p class="hint" id="ph">Drag photos to reorder them. Every four make one strip.</p>
+<div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap"><button class="btn alt sm" id="clr">Clear all</button></div>
+</section>
+
+<section class="card">
+<h2>Style for all strips</h2><p class="hint" style="margin:-6px 0 8px">Changing these updates every strip. Then fine-tune each strip below.</p>
+<div class="opts">
+<div>
+<h3>Footer text</h3>
+<input type="text" id="t1" maxlength="24" value="TNCCOC" aria-label="Footer title">
+<div style="height:8px"></div>
+<input type="text" id="t2" maxlength="40" value="Thanksgiving 2026" aria-label="Footer line">
+</div>
+<div>
+<h3>Date</h3>
+<label class="tog"><input type="checkbox" id="showd" checked> Show date on strips</label>
+<input type="text" id="dt" maxlength="24" aria-label="Date text">
+</div>
+</div>
+<h3>Filter</h3>
+<div class="chips" id="chips"></div>
+<h3>Background</h3>
+<div class="sws" id="allsw"></div>
+
+</section>
+
+<section class="card">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px"><h2 style="margin:0">Your strips</h2><button class="btn gold sm" id="all" disabled>Save all</button></div>
+<div class="strips" id="strips"><p class="empty">Your strips will appear here.</p></div>
+</section>
+</div>
+<script>
+const $=s=>document.querySelector(s),W=640,H=2100,FW=560,FH=420;
+const BGS=[["Black","#0d0d10"],["White","#ffffff"],["Cream","#fbf3e4"],["Navy","#1b2f63"],["Peach","#ffcba4"],["Pink","#ffd1dc"],["Green","#c8ecc9"],["Lavender","#dcd2ff"],["Sky","#cfe6fb"],["Gray","#d8d8de"]];
+const FILTERS=[
+{n:"None",bri:1,con:1,sat:1,g:0,s:0},
+{n:"Classic B&W",bri:1.05,con:1.1,sat:1,g:1,s:0},
+{n:"Noir",bri:.95,con:1.4,sat:1,g:1,s:0},
+{n:"Harvest",bri:1,con:1.05,sat:1.2,g:0,s:.6,t:[240,140,50,.08]},
+{n:"Blush",bri:1.08,con:.95,sat:1.1,g:0,s:0,t:[255,182,193,.2]},
+{n:"Golden hour",bri:1.05,con:1,sat:1.3,g:0,s:0,t:[255,190,80,.16]},
+{n:"Blue",bri:1,con:1.1,sat:.8,g:.3,s:0,t:[30,55,130,.2]},
+{n:"Dreamy",bri:1.12,con:.88,sat:.9,g:0,s:0,t:[255,255,255,.14]}];
+const G={bg:"#0d0d10",t1:"TNCCOC",t2:"Thanksgiving 2026",sd:true,dt:"2026.11.29",f:0};
+let photos=[],sets=[],dragI=-1,canv=[],ui=[];
+$("#dt").value=G.dt;
+
+function cover(src,sw,sh){const c=document.createElement("canvas");c.width=FW;c.height=FH;const k=Math.max(FW/sw,FH/sh),w=sw*k,h=sh*k;c.getContext("2d").drawImage(src,(FW-w)/2,(FH-h)/2,w,h);return c}
+function fx(c,f){const x=c.getContext("2d"),d=x.getImageData(0,0,c.width,c.height),p=d.data;
+for(let i=0;i<p.length;i+=4){let r=p[i]*f.bri,g=p[i+1]*f.bri,b=p[i+2]*f.bri;
+r=(r-128)*f.con+128;g=(g-128)*f.con+128;b=(b-128)*f.con+128;
+let l=.2126*r+.7152*g+.0722*b;r=l+(r-l)*f.sat;g=l+(g-l)*f.sat;b=l+(b-l)*f.sat;
+l=.2126*r+.7152*g+.0722*b;r+=(l-r)*f.g;g+=(l-g)*f.g;b+=(l-b)*f.g;
+if(f.s){const sr=.393*r+.769*g+.189*b,sg=.349*r+.686*g+.168*b,sb=.272*r+.534*g+.131*b;r+=(sr-r)*f.s;g+=(sg-g)*f.s;b+=(sb-b)*f.s}
+if(f.t){const a=f.t[3];r=r*(1-a)+f.t[0]*a;g=g*(1-a)+f.t[1]*a;b=b*(1-a)+f.t[2]*a}
+p[i]=r;p[i+1]=g;p[i+2]=b}x.putImageData(d,0,0)}
+function filtered(p,fi){if(fi==0)return p.c;if(!p.fc[fi]){const t=document.createElement("canvas");t.width=FW;t.height=FH;t.getContext("2d").drawImage(p.c,0,0);fx(t,FILTERS[fi]);p.fc[fi]=t}return p.fc[fi]}
+function isDark(hex){const n=parseInt(hex.slice(1),16);return ((n>>16)*299+(n>>8&255)*587+(n&255)*114)/1000<120}
+function fit(x,t,w,s,max){x.font=`${w} ${s}px Nunito,system-ui,sans-serif`;while(x.measureText(t).width>max&&s>12){s--;x.font=`${w} ${s}px Nunito,system-ui,sans-serif`}return s}
+
+function drawStrip(c,g){const x=c.getContext("2d"),S=sets[g],bg=S.bg,dk=isDark(bg);
+x.fillStyle=bg;x.fillRect(0,0,W,H);
+for(let i=0;i<4;i++){const y=40+i*444,p=photos[g*4+i];
+if(p)x.drawImage(filtered(p,S.f),40,y);
+else{x.fillStyle=dk?"rgba(255,255,255,.08)":"rgba(0,0,0,.08)";x.fillRect(40,y,FW,FH);x.fillStyle=dk?"#6c6c78":"#8c8c96";x.font="300 90px Fraunces,Georgia,serif";x.textAlign="center";x.fillText(i+1,320,y+FH/2+30)}}
+const items=[{t:S.t1.trim(),s:66,w:300,f:"Fraunces,Georgia,serif",col:dk?"#fff":"#16224a",ls:6},
+{t:S.t2.trim(),s:28,w:800,col:dk?"#f1c46b":"#b4520a",ls:2}];
+if(S.sd)items.push({t:S.dt.trim(),s:22,w:700,col:dk?"#a8a8b4":"#4f5068",ls:2});
+const L=items.filter(i=>i.t),tot=L.reduce((a,i)=>a+i.s*1.15+14,-14);
+let y=1950-tot/2;x.textAlign="center";
+for(const i of L){if("letterSpacing"in x)x.letterSpacing=i.ls+"px";
+if(i.f){x.font=`${i.w} ${i.s}px ${i.f}`;while(x.measureText(i.t).width>540&&i.s>24){i.s-=2;x.font=`${i.w} ${i.s}px ${i.f}`}}else i.s=fit(x,i.t,i.w,i.s,540);
+x.fillStyle=i.col;x.fillText(i.t,320+i.ls/2,y+i.s*.9);y+=i.s*1.15+14}
+if("letterSpacing"in x)x.letterSpacing="0px"}
+
+function swatches(el,get,set){el.innerHTML="";BGS.forEach(([n,h])=>{const b=document.createElement("button");b.className="sw";b.style.background=h;b.title=n;b.setAttribute("aria-label",n+" background");b.setAttribute("aria-pressed",get()==h);b.onclick=()=>set(h);el.appendChild(b)});
+const p=document.createElement("label");p.className="sw pick";p.title="Custom color";p.innerHTML='<input type="color" aria-label="Custom color">';p.firstChild.oninput=e=>set(e.target.value);el.appendChild(p)}
+function paintAllSw(){swatches($("#allsw"),()=>G.bg,h=>{G.bg=h;sets.forEach(s=>s.bg=h);paintAllSw();buildStrips()})}
+
+function buildStrips(){const n=Math.ceil(photos.length/4);
+while(sets.length<n)sets.push({...G});sets.length=n;
+const box=$("#strips");box.innerHTML="";canv=[];ui=[];$("#all").disabled=!n;
+if(!n){box.innerHTML='<p class="empty">Your strips will appear here.</p>';return}
+for(let g=0;g<n;g++){const S=sets[g],d=document.createElement("div");d.className="strip";
+d.innerHTML=`<b>Strip ${g+1}</b>`;const c=document.createElement("canvas");c.width=W;c.height=H;canv.push(c);d.appendChild(c);
+const ed=document.createElement("div");ed.className="ed";
+ed.innerHTML=`<div class="sws"></div><label>Filter<select>${FILTERS.map((f,i)=>`<option value="${i}">${f.n}</option>`).join("")}</select></label>
+<label>Footer title<input type="text" maxlength="24"></label><label>Footer line<input type="text" maxlength="40"></label>
+<label class="tog"><input type="checkbox"> Show date</label><input type="text" maxlength="24" aria-label="Date">`;
+swatches(ed.querySelector(".sws"),()=>S.bg,h=>{S.bg=h;buildStrips()});
+const sel=ed.querySelector("select"),ins=ed.querySelectorAll('input[type=text]'),ck=ed.querySelector('input[type=checkbox]');
+const u={f:sel,t1:ins[0],t2:ins[1],sd:ck,dt:ins[2]};ui.push(u);
+sel.value=S.f;u.t1.value=S.t1;u.t2.value=S.t2;ck.checked=S.sd;u.dt.value=S.dt;u.dt.disabled=!S.sd;
+const dr=()=>drawStrip(c,g);
+sel.onchange=()=>{S.f=+sel.value;dr()};
+u.t1.oninput=()=>{S.t1=u.t1.value;dr()};u.t2.oninput=()=>{S.t2=u.t2.value;dr()};
+u.dt.oninput=()=>{S.dt=u.dt.value;dr()};
+ck.onchange=()=>{S.sd=ck.checked;u.dt.disabled=!S.sd;dr()};
+d.appendChild(ed);
+const b=document.createElement("button");b.className="btn gold sm";b.textContent="Save strip";b.onclick=()=>save(g);d.appendChild(b);box.appendChild(d)}
+redraw()}
+function redraw(){canv.forEach((c,g)=>drawStrip(c,g))}
+function setAll(k,v){G[k]=v;sets.forEach(s=>s[k]=v);ui.forEach(u=>{const e=u[k];if(k=="sd")e.checked=v;else e.value=v;if(k=="sd")u.dt.disabled=!v});redraw()}
+function save(g){const a=document.createElement("a");a.download=`photo-strip-${g+1}.png`;a.href=canv[g].toDataURL("image/png");a.click()}
+$("#all").onclick=async()=>{for(let g=0;g<canv.length;g++){save(g);await new Promise(r=>setTimeout(r,400))}};
+
+function buildPool(){const P=$("#pool");P.innerHTML="";const n=Math.ceil(photos.length/4);
+for(let g=0;g<n;g++){const d=document.createElement("div");d.className="grp";d.innerHTML=`<span>Strip ${g+1}</span>`;
+for(let k=0;k<4;k++){const i=g*4+k,p=photos[i],t=document.createElement("div");
+if(p){t.className="th";t.draggable=true;const c=document.createElement("canvas");c.width=64;c.height=48;c.getContext("2d").drawImage(p.c,0,0,64,48);t.appendChild(c);
+const x=document.createElement("button");x.textContent="×";x.setAttribute("aria-label","Remove photo");x.onclick=e=>{e.stopPropagation();photos.splice(i,1);update()};t.appendChild(x);
+t.ondragstart=()=>{dragI=i;t.classList.add("drag")};t.ondragend=()=>t.classList.remove("drag");
+t.ondragover=e=>e.preventDefault();t.ondrop=e=>{e.preventDefault();if(dragI<0||dragI==i)return;const[m]=photos.splice(dragI,1);photos.splice(i,0,m);dragI=-1;update()}}
+else t.className="th e";d.appendChild(t)}P.appendChild(d)}
+$("#ph").textContent=photos.length?`${photos.length} photo${photos.length>1?"s":""} in ${n} strip${n>1?"s":""}. Drag photos to reorder, × to remove.`:"Drag photos to reorder them. Every four make one strip."}
+function update(){buildPool();buildStrips()}
+
+async function addFiles(fs){for(const f of fs){if(!f.type.startsWith("image/"))continue;try{const b=await createImageBitmap(f);photos.push({c:cover(b,b.width,b.height),fc:{}})}catch(_){}}update()}
+$("#up").onchange=e=>{addFiles([...e.target.files]);e.target.value=""};
+const dr=$("#drop");["dragenter","dragover"].forEach(v=>dr.addEventListener(v,e=>{if(dragI<0){e.preventDefault();dr.classList.add("over")}}));
+["dragleave","drop"].forEach(v=>dr.addEventListener(v,()=>dr.classList.remove("over")));
+dr.addEventListener("drop",e=>{if(dragI<0){e.preventDefault();addFiles([...e.dataTransfer.files])}});
+$("#clr").onclick=()=>{photos=[];sets=[];update()};
+
+$("#chips").innerHTML=FILTERS.map((f,i)=>`<button class="chip" data-i="${i}" aria-pressed="${i==0}">${f.n}</button>`).join("");
+$("#chips").onclick=e=>{const b=e.target.closest(".chip");if(!b)return;const i=+b.dataset.i;document.querySelectorAll(".chip").forEach((c,k)=>c.setAttribute("aria-pressed",k==i));setAll("f",i)};
+$("#t1").oninput=e=>setAll("t1",e.target.value);$("#t2").oninput=e=>setAll("t2",e.target.value);$("#dt").oninput=e=>setAll("dt",e.target.value);
+$("#showd").onchange=e=>{$("#dt").disabled=!e.target.checked;setAll("sd",e.target.checked)};
+paintAllSw();
+document.fonts.ready.then(redraw);
+</script>
+</body>
+</html>
