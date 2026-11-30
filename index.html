@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>Photo Strip Maker</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@300;600&family=Fraunces:opsz,wght@9..144,300;9..144,600&family=Nunito:wght@400;700;800&display=swap">
 <style>
@@ -111,6 +111,14 @@ input[type=text],select{width:100%;min-height:40px;padding:0 12px;border-radius:
 #toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translate(-50%,30px);background:var(--ink);color:var(--card);font-weight:800;font-size:14px;padding:10px 12px 10px 18px;border-radius:999px;display:flex;gap:12px;align-items:center;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:60;box-shadow:0 10px 30px rgba(0,0,0,.35);max-width:92vw}
 #toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 #toast button{border:0;background:var(--flame);color:#fff;font:800 13px Nunito,sans-serif;border-radius:999px;padding:6px 14px;cursor:pointer}
+body{touch-action:manipulation}
+@media (pointer:coarse){input[type=text],select{font-size:16px}}
+.strip canvas,.th{touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.ghost{position:fixed;z-index:70;width:120px;height:90px;border-radius:10px;box-shadow:0 14px 34px rgba(0,0,0,.5);pointer-events:none;transform:rotate(-3deg);border:3px solid #fff}
+#hl{position:fixed;z-index:65;border:4px solid var(--flame);border-radius:6px;background:rgba(240,138,44,.25);pointer-events:none}
+#hl[hidden]{display:none}
+body.dragging,body.dragging *{user-select:none;-webkit-user-select:none;cursor:grabbing!important}
+.capbox{display:grid;gap:12px}.capbox[hidden]{display:none}
 @media (max-width:560px){.brand h1{display:none}nav button{padding:8px 10px}.grp{grid-template-columns:repeat(4,58px)}.th{width:58px;height:44px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style>
@@ -129,12 +137,12 @@ input[type=text],select{width:100%;min-height:40px;padding:0 12px;border-radius:
 <div class="head"><h3><span>1</span>Add photos</h3><div class="btns"><button class="btn alt sm" id="clr" disabled>Clear all</button></div></div>
 <label class="drop" id="drop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-8 8"/></svg><b>Tap to choose photos</b>or drop as many as you like here<input type="file" id="up" accept="image/*" multiple></label>
 <div class="pool" id="pool"></div>
-<p class="hint" id="ph" style="margin:14px 0 0">Every four photos make one strip. Drag to reorder, tap a photo to zoom it.</p>
+<p class="hint" id="ph" style="margin:14px 0 0">Every four photos make one strip. Tap a photo to zoom it. Hold and drag one onto another to swap them.</p>
 </section>
 
 <section class="card" id="strips">
 <div class="head"><h3><span>2</span>Style your strips</h3><div class="btns"><button class="btn alt sm" id="toPrint" disabled>Add all to print</button><button class="btn gold sm" id="all" disabled>Save all</button></div></div>
-<p class="hint">Each strip has its own look. New strips start with the style you used last. Tap a photo on a strip to zoom and move it. Saved files are HD.</p>
+<p class="hint">Pinch a photo on a strip to zoom it, tap it to move and crop, or hold and drag it onto another photo to swap. Captions are off until you turn them on for a strip. Saved files are HD.</p>
 <div class="strips" id="grid"></div>
 </section>
 
@@ -154,6 +162,7 @@ input[type=text],select{width:100%;min-height:40px;padding:0 12px;border-radius:
 <input type="range" id="zr" min="1" max="4" step="0.01" aria-label="Zoom">
 <div class="btns"><button class="btn alt sm" id="zrot">Rotate</button><label class="btn alt sm">Replace<input type="file" id="zrep" accept="image/*"></label><button class="btn alt sm" id="zrem">Remove</button><button class="btn alt sm" id="zres">Reset</button><button class="btn gold sm" id="zdone">Done</button></div>
 </div>
+<div id="hl" hidden></div>
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -205,7 +214,7 @@ if(p)x.drawImage(slot(p,Math.round(FW*sc),Math.round(FH*sc),S.f,cache),40,y,FW,F
 else{x.fillStyle=dk?"rgba(255,255,255,.08)":"rgba(0,0,0,.08)";x.fillRect(40,y,FW,FH);x.fillStyle=dk?"#6c6c78":"#8c8c96";x.font="300 90px Fraunces,Georgia,serif";x.textAlign="center";x.fillText(i+1,320,y+FH/2+30)}}
 const ink=dk?"#fff":"#16224a",items=[{t:TITLE,s:66,w:600,f:"'Noto Serif KR',Fraunces,Georgia,serif",col:ink,ls:4},{t:S.t2.trim(),s:28,w:800,col:ink,ls:2}];
 if(S.sd)items.push({t:S.dt.trim(),s:22,w:700,col:dk?"#b4b4c0":"#4f5068",ls:2});
-const L=items.filter(i=>i.t),tot=L.reduce((a,i)=>a+i.s*1.15+14,-14);
+const L=S.cap?items.filter(i=>i.t):[],tot=L.reduce((a,i)=>a+i.s*1.15+14,-14);
 let y=1950-tot/2;x.textAlign="center";
 for(const i of L){if("letterSpacing"in x)x.letterSpacing=i.ls+"px";
 if(i.f){x.font=`${i.w} ${i.s}px ${i.f}`;while(x.measureText(i.t).width>540&&i.s>24){i.s-=2;x.font=`${i.w} ${i.s}px ${i.f}`}}else i.s=fit(x,i.t,i.w,i.s,540);
@@ -224,13 +233,22 @@ sync()}
 function styleChanged(S){G.bg=S.bg;G.f=S.f;G.t2=S.t2;G.sd=S.sd;G.dt=S.dt;try{localStorage.setItem("psm-style",JSON.stringify(G))}catch(_){}}
 const today=()=>{const d=new Date(),p=n=>String(n).padStart(2,"0");return `${d.getFullYear()}.${p(d.getMonth()+1)}.${p(d.getDate())}`};
 function buildStrips(){const n=Math.ceil(photos.length/4);
-while(sets.length<n)sets.push({...G});sets.length=n;
+while(sets.length<n)sets.push({...G,cap:false});sets.length=n;
 const box=$("#grid");box.innerHTML="";canv=[];$("#all").disabled=!n;$("#toPrint").disabled=!n;
 if(!n){box.innerHTML='<div class="empty"><div class="ph"><i></i><i></i><i></i><i></i></div>Your strips will appear here once you add photos.</div>';return}
 for(let g=0;g<n;g++){const S=sets[g],d=document.createElement("article");d.className="strip";
 d.innerHTML=`<div class="sh"><b>Strip ${g+1}</b><div class="mini"><button data-a="l" title="Move earlier" aria-label="Move strip earlier">‹</button><button data-a="r" title="Move later" aria-label="Move strip later">›</button><button data-a="d" title="Duplicate strip">Copy</button><button data-a="x" class="del" title="Delete strip" aria-label="Delete strip">✕</button></div></div>`;
 const c=document.createElement("canvas");c.width=W;c.height=H;canv.push(c);d.appendChild(c);
-c.onclick=e=>{const r=c.getBoundingClientRect(),y=(e.clientY-r.top)/r.height*H,i=Math.floor((y-38)/444);if(i<0||i>3||y>1800)return;if(photos[g*4+i])openZ(g*4+i)};
+c.dataset.g=g;c.oncontextmenu=e=>e.preventDefault();
+const cp=new Map();let pin=null,pinned=false;const sj=e=>{const r=c.getBoundingClientRect(),y=(e.clientY-r.top)/r.height*H,j=Math.floor((y-38)/444);return(j<0||j>3||y>1800||!photos[g*4+j])?-1:j};
+const cd=()=>{const[a,b]=[...cp.values()];return Math.hypot(a.x-b.x,a.y-b.y)};
+c.onpointerdown=e=>{cp.set(e.pointerId,{x:e.clientX,y:e.clientY});
+if(cp.size==1){c._j=sj(e);if(c._j>=0){const i=g*4+c._j;arm(e,i,()=>openZ(i))}}
+else if(cp.size==2){gone();if(c._j>=0){pin={i:g*4+c._j,d:cd()};pinned=true}}};
+c.onpointermove=e=>{if(!cp.has(e.pointerId))return;cp.set(e.pointerId,{x:e.clientX,y:e.clientY});
+if(cp.size==2&&pin){const d=cd(),p=photos[pin.i];if(p&&pin.d){p.z=clamp(p.z*d/pin.d,1,4);if(!c._raf)c._raf=requestAnimationFrame(()=>{c._raf=0;drawStrip(c,S,strip4(g),1,true)})}pin.d=d}};
+c.onpointerup=c.onpointercancel=e=>{cp.delete(e.pointerId);if(cp.size<2)pin=null;if(!cp.size&&pinned){pinned=false;buildPool()}};
+c.onwheel=e=>{if(!e.ctrlKey)return;e.preventDefault();const j=sj(e);if(j<0)return;const p=photos[g*4+j];p.z=clamp(p.z*(e.deltaY<0?1.08:.93),1,4);if(!c._raf)c._raf=requestAnimationFrame(()=>{c._raf=0;drawStrip(c,S,strip4(g),1,true)})};
 const m=d.querySelector(".mini");
 m.querySelector('[data-a=l]').disabled=!(g>0&&full(g));
 m.querySelector('[data-a=r]').disabled=!(g<n-1&&full(g+1));
@@ -242,12 +260,13 @@ else{const sn=snap();photos.splice(g*4,4);sets.splice(g,1);update();toast(`Strip
 const ed=document.createElement("div");ed.className="ed";
 ed.innerHTML=`<div class="fld"><span>Background</span><div class="sws"></div></div>
 <div class="fld"><span>Filter</span><select aria-label="Filter">${FILTERS.map((f,i)=>`<option value="${i}">${f.n}</option>`).join("")}</select></div>
-<div class="fld"><span>Event name</span><input type="text" maxlength="40" aria-label="Event name"></div>
-<div class="fld"><label class="tog"><span>Show date</span><input type="checkbox" class="switch"></label><div class="row2"><input type="text" maxlength="24" aria-label="Date"><button class="link" type="button">Today</button></div></div>`;
+<div class="fld"><label class="tog"><span>Show caption</span><input type="checkbox" class="switch"></label></div>
+<div class="capbox" hidden><div class="fld"><span>Event name</span><input type="text" maxlength="40" aria-label="Event name"></div>
+<div class="fld"><label class="tog"><span>Show date</span><input type="checkbox" class="switch"></label><div class="row2"><input type="text" maxlength="24" aria-label="Date"><button class="link" type="button">Today</button></div></div></div>`;
 const dr=()=>drawStrip(c,S,strip4(g),1,true);
 mkSw(ed.querySelector(".sws"),()=>S.bg,h=>{S.bg=h;styleChanged(S);dr()});
-const sel=ed.querySelector("select"),ins=ed.querySelectorAll('input[type=text]'),ck=ed.querySelector('input[type=checkbox]'),td=ed.querySelector(".link");
-sel.value=S.f;ins[0].value=S.t2;ck.checked=S.sd;ins[1].value=S.dt;ins[1].disabled=td.disabled=!S.sd;
+const sel=ed.querySelector("select"),ins=ed.querySelectorAll('input[type=text]'),cks=ed.querySelectorAll('input[type=checkbox]'),capck=cks[0],ck=cks[1],capbox=ed.querySelector('.capbox'),td=ed.querySelector(".link");
+capck.checked=!!S.cap;capbox.hidden=!S.cap;capck.onchange=()=>{S.cap=capck.checked;capbox.hidden=!S.cap;dr()};sel.value=S.f;ins[0].value=S.t2;ck.checked=S.sd;ins[1].value=S.dt;ins[1].disabled=td.disabled=!S.sd;
 sel.onchange=()=>{S.f=+sel.value;styleChanged(S);dr()};
 ins[0].oninput=()=>{S.t2=ins[0].value;styleChanged(S);dr()};
 ins[1].oninput=()=>{S.dt=ins[1].value;styleChanged(S);dr()};
@@ -307,13 +326,11 @@ else if(!$("#ov").hidden&&e.key==="Escape")$("#ovc").click()});
 function buildPool(){const P=$("#pool");P.innerHTML="";const n=Math.ceil(photos.length/4);
 for(let g=0;g<n;g++){const d=document.createElement("div");d.className="grp";d.innerHTML=`<span>Strip ${g+1}</span>`;
 for(let k=0;k<4;k++){const i=g*4+k,p=photos[i],t=document.createElement("div");
-if(p){t.className="th";t.draggable=true;t.title="Tap to zoom, drag to reorder";const c=document.createElement("canvas");c.width=64;c.height=48;cov(c.getContext("2d"),p.b,64,48,p.z,p.x,p.y);t.appendChild(c);
+if(p){t.className="th";t.dataset.i=i;t.title="Tap to zoom, hold and drag onto another photo to swap";t.onpointerdown=e=>{if(e.target.closest("button"))return;arm(e,i,()=>openZ(i))};const c=document.createElement("canvas");c.width=64;c.height=48;cov(c.getContext("2d"),p.b,64,48,p.z,p.x,p.y);t.appendChild(c);
 const x=document.createElement("button");x.textContent="×";x.setAttribute("aria-label","Remove photo");x.onclick=e=>{e.stopPropagation();const sn=snap();photos.splice(i,1);update();toast("Photo removed",{label:"Undo",fn:()=>restore(sn)})};t.appendChild(x);
-t.onclick=()=>openZ(i);
-t.ondragstart=()=>{dragI=i;t.classList.add("drag")};t.ondragend=()=>t.classList.remove("drag");
-t.ondragover=e=>e.preventDefault();t.ondrop=e=>{e.preventDefault();if(dragI<0||dragI==i)return;const[m]=photos.splice(dragI,1);photos.splice(i,0,m);dragI=-1;update()}}
+}
 else t.className="th e";d.appendChild(t)}P.appendChild(d)}
-$("#ph").textContent=photos.length?`${photos.length} photo${photos.length>1?"s":""} in ${n} strip${n>1?"s":""}. Drag to reorder, tap a photo to zoom it, × to remove.`:"Every four photos make one strip. Drag to reorder, tap a photo to zoom it.";
+$("#ph").textContent=photos.length?`${photos.length} photo${photos.length>1?"s":""} in ${n} strip${n>1?"s":""}. Tap a photo to zoom it, hold and drag onto another to swap, × to remove.`:"Every four photos make one strip. Tap a photo to zoom it. Hold and drag one onto another to swap them.";
 $("#clr").disabled=!photos.length;$("#n1").textContent=photos.length;$("#n2").textContent=n}
 function update(){buildPool();buildStrips()}
 
@@ -326,6 +343,32 @@ const dr=$("#drop");["dragenter","dragover"].forEach(v=>dr.addEventListener(v,e=
 dr.addEventListener("drop",e=>{if(dragI<0){e.preventDefault();addFiles(e.dataTransfer.files)}});
 $("#clr").onclick=()=>{const sn=snap();photos=[];sets=[];update();toast("All photos cleared",{label:"Undo",fn:()=>restore(sn)})};
 document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>$("#"+b.dataset.go).scrollIntoView({behavior:"smooth",block:"start"}));
+
+/* drag to swap + gesture guards */
+let DG=null;
+function gone(){if(!DG)return;clearTimeout(DG.tm);cancelAnimationFrame(DG.raf);DG.ghost&&DG.ghost.remove();$("#hl").hidden=true;document.body.classList.remove("dragging");DG=null}
+function slotAt(x,y){const el=document.elementFromPoint(x,y);if(!el)return null;
+if(el.dataset&&el.dataset.g!==undefined){const r=el.getBoundingClientRect(),yy=(y-r.top)/r.height*H,j=Math.floor((yy-38)/444);if(j<0||j>3||yy>1800)return null;const i=(+el.dataset.g)*4+j;return photos[i]?{i,r,j}:null}
+const t=el.closest&&el.closest(".th[data-i]");return t?{i:+t.dataset.i,el:t,r:t.getBoundingClientRect()}:null}
+function track(){if(!DG||!DG.act)return;const gh=DG.ghost;gh.style.left=DG.cx-60+"px";gh.style.top=DG.cy-110+"px";
+if(DG.cy<90)scrollBy(0,-16);else if(DG.cy>innerHeight-90)scrollBy(0,16);
+const t=slotAt(DG.cx,DG.cy),hl=$("#hl");DG.over=t&&t.i!==DG.idx?t:null;
+if(DG.over){const r=t.r;let L,T,Wd,Ht;if(t.el){L=r.left;T=r.top;Wd=r.width;Ht=r.height}else{L=r.left+40/W*r.width;T=r.top+(40+t.j*444)/H*r.height;Wd=FW/W*r.width;Ht=FH/H*r.height}
+hl.style.cssText=`left:${L}px;top:${T}px;width:${Wd}px;height:${Ht}px`;hl.hidden=false}else hl.hidden=true;
+DG.raf=requestAnimationFrame(track)}
+function act(){const g=document.createElement("canvas");g.width=120;g.height=90;const p=photos[DG.idx];cov(g.getContext("2d"),p.b,120,90,p.z,p.x,p.y);g.className="ghost";document.body.appendChild(g);
+DG.ghost=g;DG.act=true;DG.cx=DG.x;DG.cy=DG.y;document.body.classList.add("dragging");navigator.vibrate&&navigator.vibrate(12);track()}
+function arm(e,idx,tap){if(e.button>0)return;gone();DG={id:e.pointerId,x:e.clientX,y:e.clientY,idx,act:false,moved:false,tap};
+if(e.pointerType!=="mouse")DG.tm=setTimeout(()=>{if(DG&&!DG.moved)act()},300)}
+function swap(a,b){const sn=snap();[photos[a],photos[b]]=[photos[b],photos[a]];update();toast("Photos swapped",{label:"Undo",fn:()=>restore(sn)})}
+addEventListener("pointermove",e=>{if(!DG||e.pointerId!==DG.id)return;
+if(!DG.act){if(Math.hypot(e.clientX-DG.x,e.clientY-DG.y)>(e.pointerType==="mouse"?5:9)){DG.moved=true;clearTimeout(DG.tm);if(e.pointerType==="mouse")act()}}
+if(DG&&DG.act){DG.cx=e.clientX;DG.cy=e.clientY}});
+addEventListener("pointerup",e=>{if(!DG||e.pointerId!==DG.id)return;const d=DG;gone();
+if(d.act){if(d.over&&d.over.i!==d.idx)swap(d.idx,d.over.i)}else if(!d.moved&&d.tap)d.tap()});
+addEventListener("pointercancel",e=>{if(DG&&e.pointerId===DG.id)gone()});
+["gesturestart","gesturechange","gestureend"].forEach(v=>document.addEventListener(v,e=>e.preventDefault()));
+addEventListener("touchmove",e=>{if((DG&&DG.act)||e.touches.length>1)e.preventDefault()},{passive:false});
 
 /* print layout */
 const PM=3,PW=51,PH=167.3;
